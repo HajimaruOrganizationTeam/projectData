@@ -1,0 +1,85 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="1580" viewBox="0 0 1800 1580" role="img" aria-labelledby="title desc">
+  <title id="title">RO-LE backend C4 component diagram</title>
+  <desc id="desc">Conceptual Go Fiber backend components include API routing, identity and authorization, profiles, jobs, applications, talent discovery, assessments, and file access, with PostgreSQL and S3 outside the backend boundary.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L10 5 L0 10 Z" fill="#46685b"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#173c31}.title{font-size:38px;font-weight:700}.subtitle{font-size:20px;fill:#577267}.heading{font-size:23px;font-weight:700}.label{font-size:18px}.small{font-size:16px;fill:#526e62}.edge{fill:none;stroke:#46685b;stroke-width:3;marker-end:url(#arrow)}.rail{fill:none;stroke:#88a89a;stroke-width:3}
+    </style>
+  </defs>
+  <rect width="1800" height="1580" fill="#f7faf8"/>
+  <text x="900" y="65" text-anchor="middle" class="title">RO-LE · C4 component view</text>
+  <text x="900" y="101" text-anchor="middle" class="subtitle">Conceptual components within the Go / Fiber backend API</text>
+  <rect x="320" y="145" width="1050" height="1260" rx="24" fill="#fff" stroke="#96b9a7" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <text x="355" y="185" class="label">Backend API [Container: Go / Fiber · proposed modular monolith]</text>
+
+  <rect x="35" y="250" width="245" height="120" rx="16" fill="#eaf7f1" stroke="#4aa483" stroke-width="2"/>
+  <text x="158" y="290" text-anchor="middle" class="heading">Web apps</text>
+  <text x="158" y="320" text-anchor="middle" class="small">Job seeker and employer</text>
+  <text x="158" y="344" text-anchor="middle" class="small">[Containers: Next.js]</text>
+  <rect x="375" y="245" width="225" height="130" rx="16" fill="#e6f0fa" stroke="#6288ac" stroke-width="2"/>
+  <text x="488" y="283" text-anchor="middle" class="heading">API routing</text>
+  <text x="488" y="313" text-anchor="middle" class="small">[Component: Fiber]</text>
+  <text x="488" y="341" text-anchor="middle" class="small">Routes HTTP requests</text>
+  <path class="edge" d="M280 310 H370"/>
+  <text x="325" y="291" text-anchor="middle" class="small">HTTPS</text>
+
+  <path class="rail" d="M635 310 V1280"/>
+  <path class="edge" d="M600 310 H700"/>
+  <path class="edge" d="M635 470 H700"/>
+  <path class="edge" d="M635 630 H700"/>
+  <path class="edge" d="M635 790 H700"/>
+  <path class="edge" d="M635 950 H700"/>
+  <path class="edge" d="M635 1110 H700"/>
+  <path class="edge" d="M635 1270 H700"/>
+  <text x="615" y="430" text-anchor="end" class="small">routes to</text>
+
+  <g fill="#eaf7f1" stroke="#4aa483" stroke-width="2">
+    <rect x="705" y="255" width="405" height="110" rx="16"/>
+    <rect x="705" y="415" width="405" height="110" rx="16"/>
+    <rect x="705" y="575" width="405" height="110" rx="16"/>
+    <rect x="705" y="735" width="405" height="110" rx="16"/>
+    <rect x="705" y="895" width="405" height="110" rx="16"/>
+    <rect x="705" y="1055" width="405" height="110" rx="16"/>
+    <rect x="705" y="1215" width="405" height="110" rx="16"/>
+  </g>
+  <g text-anchor="middle">
+    <text x="908" y="289" class="heading">Identity and authorization</text>
+    <text x="908" y="319" class="small">Accounts, roles, authentication,</text><text x="908" y="342" class="small">company and access checks</text>
+    <text x="908" y="449" class="heading">Companies and profiles</text>
+    <text x="908" y="479" class="small">Companies, HR members, skills,</text><text x="908" y="502" class="small">availability and visibility preferences</text>
+    <text x="908" y="609" class="heading">Jobs and flexible search</text>
+    <text x="908" y="639" class="small">Job lifecycle, work terms,</text><text x="908" y="662" class="small">job search and filters</text>
+    <text x="908" y="769" class="heading">Applications and tracking</text>
+    <text x="908" y="799" class="small">Apply, pre-screen answers, statuses,</text><text x="908" y="822" class="small">dashboard counts and validation</text>
+    <text x="908" y="929" class="heading">Talent discovery</text>
+    <text x="908" y="959" class="small">Find opted-in talent by skills</text><text x="908" y="982" class="small">and availability</text>
+    <text x="908" y="1089" class="heading">Assessments</text>
+    <text x="908" y="1119" class="small">Multiple-choice questions,</text><text x="908" y="1142" class="small">responses, scoring and review</text>
+    <text x="908" y="1249" class="heading">File access</text>
+    <text x="908" y="1279" class="small">Authorized resume / photo operations;</text><text x="908" y="1302" class="small">transfer mechanism to be decided</text>
+  </g>
+
+  <path class="rail" d="M1210 310 V1110"/>
+  <path class="edge" d="M1110 310 H1205"/>
+  <path class="edge" d="M1110 470 H1205"/>
+  <path class="edge" d="M1110 630 H1205"/>
+  <path class="edge" d="M1110 790 H1205"/>
+  <path class="edge" d="M1110 950 H1205"/>
+  <path class="edge" d="M1110 1110 H1205"/>
+  <path class="edge" d="M1210 710 H1455"/>
+  <text x="1325" y="690" text-anchor="middle" class="small">reads / writes</text>
+  <rect x="1460" y="650" width="290" height="120" rx="16" fill="#f0f3fb" stroke="#8b9bc0" stroke-width="2"/>
+  <text x="1605" y="692" text-anchor="middle" class="heading">PostgreSQL</text>
+  <text x="1605" y="722" text-anchor="middle" class="small">[Container: database]</text>
+  <text x="1605" y="746" text-anchor="middle" class="small">Domain data / file references</text>
+  <path class="edge" d="M1110 1270 H1455"/>
+  <text x="1280" y="1250" text-anchor="middle" class="small">authorized file operations</text>
+  <rect x="1460" y="1210" width="290" height="120" rx="16" fill="#fff3e9" stroke="#dc945c" stroke-width="2"/>
+  <text x="1605" y="1252" text-anchor="middle" class="heading">AWS S3</text>
+  <text x="1605" y="1282" text-anchor="middle" class="small">[External storage]</text>
+  <text x="1605" y="1306" text-anchor="middle" class="small">Resume PDFs and photos</text>
+  <text x="850" y="1380" text-anchor="middle" class="small">Authorization and consent checks apply across modules; inter-module calls and data access are conceptual.</text>
+  <text x="900" y="1460" text-anchor="middle" class="small">Backend component boundaries, storage mechanics, HR permissions, and Vercel compatibility require validation.</text>
+  <text x="900" y="1490" text-anchor="middle" class="small">Database and S3 are outside this backend container. This is a proposed design, not an implementation claim.</text>
+</svg>

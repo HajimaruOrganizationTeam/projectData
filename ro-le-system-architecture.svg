@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100" role="img" aria-labelledby="title desc">
+  <title id="title">RO-LE proposed system architecture</title>
+  <desc id="desc">Separate job seeker and employer Vercel frontends call a Go Fiber backend planned on Vercel. The backend accesses PostgreSQL and AWS S3.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L10 5 L0 10 Z" fill="#4a6b60"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#173c31}.title{font-size:38px;font-weight:700}.subtitle{font-size:20px;fill:#577267}.heading{font-size:24px;font-weight:700}.label{font-size:19px}.small{font-size:17px;fill:#526e62}.box{stroke-width:2.5}.edge{fill:none;stroke:#4a6b60;stroke-width:3;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="1100" fill="#f7faf8"/>
+  <text x="800" y="65" text-anchor="middle" class="title">RO-LE · System architecture</text>
+  <text x="800" y="101" text-anchor="middle" class="subtitle">Proposed deployment · separate role-based experiences</text>
+  <rect x="100" y="155" width="1400" height="620" rx="24" fill="#fff" stroke="#bcd1c5" stroke-width="2" stroke-dasharray="9 7"/>
+  <text x="140" y="195" class="small">VERCEL · three separately deployed applications</text>
+  <rect x="210" y="235" width="420" height="115" rx="18" fill="#eaf7f1" stroke="#4aa483" class="box"/>
+  <text x="420" y="276" text-anchor="middle" class="heading">Job seeker frontend</text>
+  <text x="420" y="312" text-anchor="middle" class="label">Next.js · React · TypeScript · shadcn</text>
+  <rect x="970" y="235" width="420" height="115" rx="18" fill="#fff3e9" stroke="#dc945c" class="box"/>
+  <text x="1180" y="276" text-anchor="middle" class="heading">Employer frontend</text>
+  <text x="1180" y="312" text-anchor="middle" class="label">Next.js · React · TypeScript · shadcn</text>
+  <text x="420" y="224" text-anchor="middle" class="small">Job seeker</text>
+  <text x="1180" y="224" text-anchor="middle" class="small">Employer / HR</text>
+  <path class="edge" d="M420 350 V445 H620"/>
+  <path class="edge" d="M1180 350 V445 H980"/>
+  <text x="420" y="410" text-anchor="middle" class="small">HTTPS API requests</text>
+  <text x="1180" y="410" text-anchor="middle" class="small">HTTPS API requests</text>
+  <rect x="620" y="395" width="360" height="150" rx="18" fill="#e6f0fa" stroke="#6288ac" class="box"/>
+  <text x="800" y="438" text-anchor="middle" class="heading">Shared backend API</text>
+  <text x="800" y="474" text-anchor="middle" class="label">Go · Fiber · modular monolith</text>
+  <text x="800" y="508" text-anchor="middle" class="small">Authorization and business rules</text>
+  <path class="edge" d="M710 545 V665 H460 V835"/>
+  <path class="edge" d="M890 545 V665 H1140 V835"/>
+  <text x="520" y="650" text-anchor="middle" class="small">application data + file references</text>
+  <text x="1100" y="650" text-anchor="middle" class="small">authorized file operations</text>
+  <rect x="250" y="840" width="420" height="125" rx="18" fill="#f0f3fb" stroke="#8b9bc0" class="box"/>
+  <text x="460" y="882" text-anchor="middle" class="heading">PostgreSQL</text>
+  <text x="460" y="915" text-anchor="middle" class="small">Users, jobs, applications, and references</text>
+  <text x="460" y="941" text-anchor="middle" class="small">Database hosting not yet selected</text>
+  <rect x="930" y="840" width="420" height="125" rx="18" fill="#fff3e9" stroke="#dc945c" class="box"/>
+  <text x="1140" y="882" text-anchor="middle" class="heading">AWS S3</text>
+  <text x="1140" y="915" text-anchor="middle" class="small">Resume PDFs and photos</text>
+  <text x="1140" y="941" text-anchor="middle" class="small">Private access design to be defined</text>
+  <text x="800" y="1024" text-anchor="middle" class="small">Architecture is proposed, not implemented. Verify Go/Fiber compatibility with Vercel before deployment.</text>
+  <text x="800" y="1052" text-anchor="middle" class="small">S3 upload/download mechanics, email provider, database hosting, and operational configuration remain open.</text>
+</svg>

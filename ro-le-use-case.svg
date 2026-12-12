@@ -1,0 +1,104 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1550" viewBox="0 0 1920 1550" role="img" aria-labelledby="title description">
+  <title id="title">RO-LE proposed MVP1 use case diagram</title>
+  <desc id="description">A use case diagram for the RO-LE marketplace showing job seeker and employer interactions, a shared account use case, and the proposed MVP1 system boundary.</desc>
+  <rect width="1920" height="1550" fill="#f7faf8"/>
+  <text x="960" y="71" text-anchor="middle" font-family="Arial, sans-serif" font-size="46" font-weight="700" fill="#17382e">RO-LE</text>
+  <text x="960" y="111" text-anchor="middle" font-family="Arial, sans-serif" font-size="25" fill="#46645a">Flexible work marketplace · proposed MVP1 use cases</text>
+
+  <rect x="260" y="150" width="1400" height="1220" rx="26" fill="#ffffff" stroke="#b3c9be" stroke-width="3"/>
+  <rect x="260" y="150" width="1400" height="68" rx="26" fill="#e7f2eb"/>
+  <rect x="260" y="184" width="1400" height="34" fill="#e7f2eb"/>
+  <text x="960" y="194" text-anchor="middle" font-family="Arial, sans-serif" font-size="23" font-weight="700" fill="#214d3d">RO-LE SYSTEM BOUNDARY</text>
+  <text x="610" y="367" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#147a68">JOB SEEKER JOURNEY</text>
+  <text x="1310" y="367" text-anchor="middle" font-family="Arial, sans-serif" font-size="21" font-weight="700" fill="#b75b21">EMPLOYER JOURNEY</text>
+
+  <!-- Associations are drawn behind the use cases. -->
+  <g fill="none" stroke="#91aaa0" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M190 765 L225 765 L225 285 L675 285"/>
+    <path d="M1730 765 L1695 765 L1695 285 L1245 285"/>
+    <path d="M190 765 L350 425 M190 765 L350 500 M190 765 L350 575 M190 765 L350 650 M190 765 L350 725 M190 765 L350 800 M190 765 L350 875 M190 765 L350 950 M190 765 L350 1025 M190 765 L350 1100 M190 765 L350 1175"/>
+    <path d="M1730 765 L1570 425 M1730 765 L1570 500 M1730 765 L1570 575 M1730 765 L1570 650 M1730 765 L1570 725 M1730 765 L1570 800 M1730 765 L1570 875 M1730 765 L1570 950 M1730 765 L1570 1025 M1730 765 L1570 1100 M1730 765 L1570 1175"/>
+  </g>
+
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <ellipse cx="960" cy="285" rx="285" ry="38" fill="#f0f5f2" stroke="#759487" stroke-width="2.4"/>
+    <text x="960" y="292" font-size="21" font-weight="600" fill="#29463a">Register · sign in · reset password</text>
+
+    <g fill="#eaf7f1" stroke="#4aa483" stroke-width="2">
+      <ellipse cx="610" cy="425" rx="260" ry="30"/>
+      <ellipse cx="610" cy="500" rx="260" ry="30"/>
+      <ellipse cx="610" cy="575" rx="260" ry="30"/>
+      <ellipse cx="610" cy="650" rx="260" ry="30"/>
+      <ellipse cx="610" cy="725" rx="260" ry="30"/>
+      <ellipse cx="610" cy="800" rx="260" ry="30"/>
+      <ellipse cx="610" cy="875" rx="260" ry="30"/>
+      <ellipse cx="610" cy="950" rx="260" ry="30"/>
+      <ellipse cx="610" cy="1025" rx="260" ry="30"/>
+      <ellipse cx="610" cy="1100" rx="260" ry="30"/>
+      <ellipse cx="610" cy="1175" rx="260" ry="30" stroke-dasharray="7 5"/>
+    </g>
+    <g fill="#214d3d" font-size="20">
+      <text x="610" y="432">Manage skills and experience</text>
+      <text x="610" y="507">Set availability and open-to-work status</text>
+      <text x="610" y="582">Search the job board</text>
+      <text x="610" y="657">Filter flexible work and location</text>
+      <text x="610" y="732">View job details</text>
+      <text x="610" y="807">Upload a resume</text>
+      <text x="610" y="882">Apply to an open job</text>
+      <text x="610" y="957">Answer pre-screen questions</text>
+      <text x="610" y="1032">View application status</text>
+      <text x="610" y="1107">Complete an assessment when included</text>
+      <text x="610" y="1182">Find company (UI menu request)*</text>
+    </g>
+
+    <g fill="#fff3e9" stroke="#dc945c" stroke-width="2">
+      <ellipse cx="1310" cy="425" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="500" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="575" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="650" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="725" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="800" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="875" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="950" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="1025" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="1100" rx="260" ry="30"/>
+      <ellipse cx="1310" cy="1175" rx="260" ry="30"/>
+    </g>
+    <g fill="#70421f" font-size="20">
+      <text x="1310" y="432">Manage company profile</text>
+      <text x="1310" y="507">Create, edit, publish, and close jobs</text>
+      <text x="1310" y="582">Define flexible-work and pay terms</text>
+      <text x="1310" y="657">Review applicants, answers, and resumes</text>
+      <text x="1310" y="732">Update application statuses</text>
+      <text x="1310" y="807">View basic dashboard counts</text>
+      <text x="1310" y="882">Search opted-in talent and availability</text>
+      <text x="1310" y="957">Download authorized resumes</text>
+      <text x="1310" y="1032">Share a job link</text>
+      <text x="1310" y="1107">Manage HR members and permissions</text>
+      <text x="1310" y="1182">Create and review scored MC assessments</text>
+    </g>
+  </g>
+
+  <g fill="none" stroke="#285b4a" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="145" cy="705" r="20"/>
+    <path d="M145 725 L145 790 M100 765 L190 765 M145 790 L110 835 M145 790 L180 835"/>
+  </g>
+  <g fill="none" stroke="#a75b2e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">
+    <circle cx="1775" cy="705" r="20"/>
+    <path d="M1775 725 L1775 790 M1730 765 L1820 765 M1775 790 L1740 835 M1775 790 L1810 835"/>
+  </g>
+  <g font-family="Arial, sans-serif" text-anchor="middle">
+    <text x="145" y="875" font-size="23" font-weight="700" fill="#285b4a">Job seeker</text>
+    <text x="1775" y="875" font-size="23" font-weight="700" fill="#a75b2e">Employer / HR</text>
+    <text x="1775" y="901" font-size="16" fill="#795f4d">Permissions apply</text>
+  </g>
+
+  <line x1="320" y1="1245" x2="1600" y2="1245" stroke="#d7e5dd" stroke-width="2"/>
+  <g font-family="Arial, sans-serif" fill="#536b60">
+    <text x="350" y="1281" font-size="18">* Find company is a requested menu; its behavior is not yet defined.</text>
+    <text x="350" y="1313" font-size="18">Safeguards: role and company authorization, candidate consent, secure resumes, and application validation.</text>
+    <text x="350" y="1345" font-size="18">Flexible work includes part-time, fixed-term, and project-based opportunities.</text>
+  </g>
+  <text x="960" y="1435" text-anchor="middle" font-family="Arial, sans-serif" font-size="19" fill="#597065">Planning concept — features and detailed permissions require confirmation</text>
+  <text x="960" y="1470" text-anchor="middle" font-family="Arial, sans-serif" font-size="17" fill="#6c8278">Future scheduling, attendance, payments, and timesheets are outside proposed MVP1.</text>
+</svg>

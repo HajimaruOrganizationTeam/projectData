@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1150" viewBox="0 0 1600 1150" role="img" aria-labelledby="title desc">
+  <title id="title">RO-LE C4 container diagram</title>
+  <desc id="desc">The RO-LE system has two separate web applications, one backend API, and a PostgreSQL database. The API communicates with external AWS S3 file storage.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="8" refY="5" orient="auto" markerUnits="strokeWidth"><path d="M0 0 L10 5 L0 10 Z" fill="#46685b"/></marker>
+    <style>
+      text{font-family:Arial,sans-serif;fill:#173c31}.title{font-size:38px;font-weight:700}.subtitle{font-size:20px;fill:#577267}.heading{font-size:23px;font-weight:700}.label{font-size:18px}.small{font-size:16px;fill:#526e62}.edge{fill:none;stroke:#46685b;stroke-width:3;marker-end:url(#arrow)}
+    </style>
+  </defs>
+  <rect width="1600" height="1150" fill="#f7faf8"/>
+  <text x="800" y="65" text-anchor="middle" class="title">RO-LE · C4 container view</text>
+  <text x="800" y="101" text-anchor="middle" class="subtitle">Proposed system containers, users, and external file storage</text>
+  <rect x="250" y="135" width="340" height="82" rx="18" fill="#d9efe4" stroke="#4aa483" stroke-width="2"/>
+  <text x="420" y="168" text-anchor="middle" class="heading">Job seeker</text>
+  <text x="420" y="195" text-anchor="middle" class="small">[Person] Finds and applies for work</text>
+  <rect x="790" y="135" width="340" height="82" rx="18" fill="#ffeadb" stroke="#dc945c" stroke-width="2"/>
+  <text x="960" y="168" text-anchor="middle" class="heading">Employer / HR</text>
+  <text x="960" y="195" text-anchor="middle" class="small">[Person] Posts jobs and manages talent</text>
+  <rect x="120" y="260" width="1120" height="700" rx="24" fill="#fff" stroke="#96b9a7" stroke-width="2.5" stroke-dasharray="9 7"/>
+  <text x="155" y="298" class="label">RO-LE [Software system]</text>
+  <rect x="220" y="350" width="400" height="128" rx="17" fill="#eaf7f1" stroke="#4aa483" stroke-width="2"/>
+  <text x="420" y="383" text-anchor="middle" class="heading">Job seeker web app</text>
+  <text x="420" y="411" text-anchor="middle" class="small">[Container: Next.js, React, TypeScript]</text>
+  <text x="420" y="441" text-anchor="middle" class="small">Search, profile, applications, assessments</text>
+  <rect x="760" y="350" width="400" height="128" rx="17" fill="#fff3e9" stroke="#dc945c" stroke-width="2"/>
+  <text x="960" y="383" text-anchor="middle" class="heading">Employer web app</text>
+  <text x="960" y="411" text-anchor="middle" class="small">[Container: Next.js, React, TypeScript]</text>
+  <text x="960" y="441" text-anchor="middle" class="small">Job posting, applicants, talent, HR</text>
+  <path class="edge" d="M420 217 V345"/>
+  <path class="edge" d="M960 217 V345"/>
+  <text x="445" y="250" class="small">uses</text>
+  <text x="985" y="250" class="small">uses</text>
+  <rect x="480" y="600" width="410" height="145" rx="17" fill="#e6f0fa" stroke="#6288ac" stroke-width="2"/>
+  <text x="685" y="637" text-anchor="middle" class="heading">Backend API</text>
+  <text x="685" y="666" text-anchor="middle" class="small">[Container: Go, Fiber]</text>
+  <text x="685" y="696" text-anchor="middle" class="small">Business rules and access control</text>
+  <text x="685" y="722" text-anchor="middle" class="small">Modular monolith · Vercel planned</text>
+  <path class="edge" d="M420 478 V555 H585 V595"/>
+  <path class="edge" d="M960 478 V555 H785 V595"/>
+  <text x="420" y="535" text-anchor="middle" class="small">calls [HTTPS]</text>
+  <text x="960" y="535" text-anchor="middle" class="small">calls [HTTPS]</text>
+  <rect x="480" y="825" width="410" height="100" rx="17" fill="#f0f3fb" stroke="#8b9bc0" stroke-width="2"/>
+  <text x="685" y="864" text-anchor="middle" class="heading">PostgreSQL database</text>
+  <text x="685" y="895" text-anchor="middle" class="small">[Container: database] Domain data and file references</text>
+  <path class="edge" d="M685 745 V820"/>
+  <text x="705" y="790" class="small">reads / writes</text>
+  <rect x="1290" y="620" width="260" height="132" rx="17" fill="#fff3e9" stroke="#dc945c" stroke-width="2"/>
+  <text x="1420" y="659" text-anchor="middle" class="heading">AWS S3</text>
+  <text x="1420" y="690" text-anchor="middle" class="small">[External storage]</text>
+  <text x="1420" y="716" text-anchor="middle" class="small">Resumes and photos</text>
+  <path class="edge" d="M890 675 H1285"/>
+  <text x="1090" y="655" text-anchor="middle" class="small">authorized file access</text>
+  <text x="800" y="1010" text-anchor="middle" class="small">Each frontend and the API are planned as separate Vercel deployments; database hosting is undecided.</text>
+  <text x="800" y="1038" text-anchor="middle" class="small">Deployment compatibility, S3 transfer mechanism, email, and access details require validation.</text>
+  <text x="800" y="1080" text-anchor="middle" class="small">C4 container = an independently deployable application or data store, not necessarily a Docker container.</text>
+</svg>
