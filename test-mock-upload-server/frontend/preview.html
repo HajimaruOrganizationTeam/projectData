@@ -25,6 +25,7 @@
   </main>
   <script src="config.js"></script>
   <script src="preview.js"></script>
+  <script src="r2.js"></script>
   <script>
     async function loadPreview() {
       const status = document.querySelector('#status');
@@ -36,13 +37,8 @@
       }
       document.querySelector('#filename').textContent = key;
       try {
-        const response = await fetch(new URL('/preview', window.API_BASE_URL), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key }),
-        });
-        if (!response.ok) throw new Error(`Could not load preview (HTTP ${response.status}).`);
-        const type = getPreviewType(response.headers.get('X-Object-Content-Type'), key);
+        const response = await fetchStoredObject(key);
+        const type = getPreviewType(response.headers.get('Content-Type'), key);
         if (!type) {
           if (response.body) await response.body.cancel();
           status.textContent = 'Preview is not available for this file type.';
