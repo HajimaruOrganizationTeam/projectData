@@ -43,7 +43,7 @@ func (h fileHandlers) upload(c *fiber.Ctx) error {
 	}
 	if file.Size > maxUploadSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
-			"error": "File exceeds the 1 GiB limit",
+			"error": "File exceeds the 10 MiB limit",
 		})
 	}
 	folder := c.FormValue("folder")

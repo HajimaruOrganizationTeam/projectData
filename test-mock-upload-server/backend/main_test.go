@@ -14,15 +14,41 @@ import (
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
 )
 
 type mockStore struct {
-	input    *s3.PutObjectInput
-	body     []byte
-	err      error
-	getErr   error
-	getInput *s3.GetObjectInput
+	input       *s3.PutObjectInput
+	body        []byte
+	err         error
+	getErr      error
+	getInput    *s3.GetObjectInput
+	contentType *string
+	listInput   *s3.ListObjectsV2Input
+	listOutput  *s3.ListObjectsV2Output
+	listErr     error
+	deleteInput *s3.DeleteObjectInput
+	deleteErr   error
+}
+
+func (m *mockStore) ListObjectsV2(_ context.Context, input *s3.ListObjectsV2Input, _ ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
+	m.listInput = input
+	if m.listErr != nil {
+		return nil, m.listErr
+	}
+	if m.listOutput == nil {
+		return &s3.ListObjectsV2Output{}, nil
+	}
+	return m.listOutput, nil
+}
+
+func (m *mockStore) DeleteObject(_ context.Context, input *s3.DeleteObjectInput, _ ...func(*s3.Options)) (*s3.DeleteObjectOutput, error) {
+	m.deleteInput = input
+	if m.deleteErr != nil {
+		return nil, m.deleteErr
+	}
+	return &s3.DeleteObjectOutput{}, nil
 }
 
 func (m *mockStore) GetObject(_ context.Context, input *s3.GetObjectInput, _ ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
@@ -30,7 +56,7 @@ func (m *mockStore) GetObject(_ context.Context, input *s3.GetObjectInput, _ ...
 	if m.getErr != nil {
 		return nil, m.getErr
 	}
-	return &s3.GetObjectOutput{Body: io.NopCloser(bytes.NewReader(m.body))}, nil
+	return &s3.GetObjectOutput{Body: io.NopCloser(bytes.NewReader(m.body)), ContentType: m.contentType}, nil
 }
 
 func (m *mockStore) PutObject(_ context.Context, input *s3.PutObjectInput, _ ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
@@ -274,5 +300,111 @@ func TestCORS(t *testing.T) {
 				t.Fatal("preflight response does not allow Content-Type")
 			}
 		})
+	}
+}
+
+func TestObjectListAndDelete(t *testing.T) {
+	store := &mockStore{listOutput: &s3.ListObjectsV2Output{
+		CommonPrefixes:        []types.CommonPrefix{{Prefix: aws.String("other/nested/")}},
+		Contents:              []types.Object{{Key: aws.String("other/file.txt")}},
+		IsTruncated:           aws.Bool(true),
+		NextContinuationToken: aws.String("next"),
+	}}
+	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects?prefix=other/&continuationToken=page", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result struct {
+		Folders           []string `json:"folders"`
+		Files             []string `json:"files"`
+		ContinuationToken string   `json:"continuationToken"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || len(result.Folders) != 1 || result.Folders[0] != "other/nested/" ||
+		len(result.Files) != 1 || result.Files[0] != "other/file.txt" || result.ContinuationToken != "next" ||
+		store.listInput == nil || aws.ToString(store.listInput.Bucket) != "demo-bucket" ||
+		aws.ToString(store.listInput.Prefix) != "other/" || aws.ToString(store.listInput.ContinuationToken) != "page" {
+		t.Fatalf("unexpected list result: status %d, body %+v, input %+v", response.StatusCode, result, store.listInput)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(`{"key":"other/file.txt"}`))
+	request.Header.Set("Content-Type", "application/json")
+	deleted, err := app.Test(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer deleted.Body.Close()
+	if deleted.StatusCode != http.StatusNoContent || store.deleteInput == nil ||
+		aws.ToString(store.deleteInput.Bucket) != "demo-bucket" || aws.ToString(store.deleteInput.Key) != "other/file.txt" {
+		t.Fatalf("unexpected delete: status %d, input %+v", deleted.StatusCode, store.deleteInput)
+	}
+}
+
+func TestObjectListAndDeleteErrors(t *testing.T) {
+	store := &mockStore{listOutput: &s3.ListObjectsV2Output{IsTruncated: aws.Bool(true)}, deleteErr: errors.New("storage unavailable")}
+	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusBadGateway {
+		t.Fatalf("list status = %d, want 502", response.StatusCode)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/delete", strings.NewReader(`{"key":"other/file.txt"}`))
+	request.Header.Set("Content-Type", "application/json")
+	response, err = app.Test(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	if response.StatusCode != http.StatusBadGateway {
+		t.Fatalf("delete status = %d, want 502", response.StatusCode)
+	}
+}
+
+func TestFolderUpload(t *testing.T) {
+	var body bytes.Buffer
+	writer := multipart.NewWriter(&body)
+	part, err := writer.CreateFormFile("file", "sample.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := part.Write([]byte("sample")); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.WriteField("folder", "test"); err != nil {
+		t.Fatal(err)
+	}
+	if err := writer.Close(); err != nil {
+		t.Fatal(err)
+	}
+	request := httptest.NewRequest(http.MethodPost, "/upload", &body)
+	request.Header.Set("Content-Type", writer.FormDataContentType())
+	store := &mockStore{}
+	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	response, err := app.Test(request)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusCreated || !strings.HasPrefix(result["key"], "test/") ||
+		result["downloadUrl"] != "/files/"+result["key"] {
+		t.Fatalf("unexpected upload: status %d, result %v", response.StatusCode, result)
+	}
+	preview, err := app.Test(httptest.NewRequest(http.MethodGet, result["downloadUrl"], nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer preview.Body.Close()
+	if preview.StatusCode != http.StatusOK || store.getInput == nil || aws.ToString(store.getInput.Key) != result["key"] {
+		t.Fatalf("unexpected preview: status %d, input %+v", preview.StatusCode, store.getInput)
 	}
 }
