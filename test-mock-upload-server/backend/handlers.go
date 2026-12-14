@@ -2,6 +2,7 @@ package main
 
 import (
 	"crypto/rand"
+	"encoding/base64"
 	"encoding/hex"
 	"errors"
 	"io"
@@ -9,6 +10,7 @@ import (
 	"net/http"
 	"regexp"
 	"strings"
+	"time"
 
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
@@ -20,8 +22,74 @@ var uploadIDPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 type fileHandlers struct {
 	store      objectStore
+	presigner  objectPresigner
 	bucket     string
 	publicBase string
+}
+
+func (h fileHandlers) uploadURL(c *fiber.Ctx) error {
+	var request struct {
+		Folder string `json:"folder"`
+		Size   int64  `json:"size"`
+		Header string `json:"header"`
+	}
+	if !c.Is("json") || c.BodyParser(&request) != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide upload details as JSON"})
+	}
+	if request.Folder == "" {
+		request.Folder = "uploads"
+	} else if request.Folder != "upload" && request.Folder != "test" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Folder must be 'upload' or 'test'"})
+	}
+	if request.Size <= 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "File must not be empty"})
+	}
+	if request.Size > maxUploadSize {
+		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{"error": "File exceeds the 1 GiB limit"})
+	}
+	header, err := base64.StdEncoding.DecodeString(request.Header)
+	if err != nil || len(header) != int(min(request.Size, 512)) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide the first 512 bytes of the file"})
+	}
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		log.Printf("generate object key: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Could not prepare the upload"})
+	}
+	key := request.Folder + "/" + hex.EncodeToString(id)
+	contentType := http.DetectContentType(header)
+	signed, err := h.presigner.PresignPutObject(c.UserContext(), &s3.PutObjectInput{
+		Bucket: aws.String(h.bucket), Key: aws.String(key), ContentType: aws.String(contentType),
+		ContentLength: aws.Int64(request.Size),
+	}, func(options *s3.PresignOptions) { options.Expires = 5 * time.Minute })
+	if err != nil {
+		log.Printf("sign R2 upload: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "Could not prepare the upload"})
+	}
+	previewPath := "/files/" + key
+	if request.Folder == "uploads" {
+		previewPath = "/files/" + hex.EncodeToString(id)
+	}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.JSON(fiber.Map{"uploadUrl": signed.URL, "key": key, "contentType": contentType, "downloadUrl": previewPath})
+}
+
+func (h fileHandlers) readURL(c *fiber.Ctx) error {
+	var request struct {
+		Key string `json:"key"`
+	}
+	if !c.Is("json") || c.BodyParser(&request) != nil || request.Key == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide a JSON object with a file key"})
+	}
+	signed, err := h.presigner.PresignGetObject(c.UserContext(), &s3.GetObjectInput{
+		Bucket: aws.String(h.bucket), Key: aws.String(request.Key),
+	}, func(options *s3.PresignOptions) { options.Expires = 5 * time.Minute })
+	if err != nil {
+		log.Printf("sign R2 read: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "Could not prepare the download"})
+	}
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	return c.JSON(fiber.Map{"url": signed.URL})
 }
 
 func validFolder(folder string) bool {
@@ -41,7 +109,7 @@ func (h fileHandlers) upload(c *fiber.Ctx) error {
 			"error": "File must not be empty",
 		})
 	}
-	if file.Size > maxUploadSize {
+	if file.Size > maxProxyUploadSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
 			"error": "File exceeds the 10 MiB limit",
 		})

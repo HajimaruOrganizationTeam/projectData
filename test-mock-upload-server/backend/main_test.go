@@ -90,7 +90,7 @@ func uploadRequest(t *testing.T, data []byte) *http.Request {
 
 func TestUpload(t *testing.T) {
 	store := &mockStore{}
-	app := newApp(store, "demo-bucket", "https://example.r2.dev", "http://127.0.0.1:5500")
+	app := newApp(store, "demo-bucket", "https://example.r2.dev", nil)
 	pdf := []byte("%PDF-1.7\nsample")
 	request := uploadRequest(t, pdf)
 	request.Header.Set("Origin", "http://127.0.0.1:5500")
@@ -102,7 +102,7 @@ func TestUpload(t *testing.T) {
 	if response.StatusCode != http.StatusCreated {
 		t.Fatalf("status = %d, want 201", response.StatusCode)
 	}
-	if response.Header.Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5500" {
+	if response.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Fatal("upload response lacks CORS header")
 	}
 	var result map[string]string
@@ -139,7 +139,7 @@ func TestUpload(t *testing.T) {
 	if download.Header.Get("Content-Type") != "application/octet-stream" ||
 		download.Header.Get("Content-Disposition") != "attachment" ||
 		download.Header.Get("X-Content-Type-Options") != "nosniff" ||
-		download.Header.Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5500" {
+		download.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Fatal("download lacks safe content headers")
 	}
 }
@@ -158,7 +158,7 @@ func TestDownloadErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := &mockStore{getErr: tt.err}
-			response, err := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500").Test(httptest.NewRequest(http.MethodGet, tt.path, nil))
+			response, err := newApp(store, "demo-bucket", "", nil).Test(httptest.NewRequest(http.MethodGet, tt.path, nil))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -176,7 +176,7 @@ func TestDownloadErrors(t *testing.T) {
 func TestPostDownload(t *testing.T) {
 	const key = "uploads/0123456789abcdef0123456789abcdef"
 	store := &mockStore{body: []byte("saved file")}
-	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	app := newApp(store, "demo-bucket", "", nil)
 	request := httptest.NewRequest(http.MethodPost, "/download", strings.NewReader(`{"key":"`+key+`"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "http://127.0.0.1:5500")
@@ -196,7 +196,7 @@ func TestPostDownload(t *testing.T) {
 	}
 	if response.Header.Get("Content-Disposition") != "attachment" ||
 		response.Header.Get("X-Content-Type-Options") != "nosniff" ||
-		response.Header.Get("Access-Control-Allow-Origin") != "http://127.0.0.1:5500" {
+		response.Header.Get("Access-Control-Allow-Origin") != "*" {
 		t.Fatal("download response lacks required headers")
 	}
 }
@@ -220,7 +220,7 @@ func TestPostDownloadErrors(t *testing.T) {
 			store := &mockStore{getErr: tt.storeErr}
 			request := httptest.NewRequest(http.MethodPost, "/download", strings.NewReader(tt.body))
 			request.Header.Set("Content-Type", tt.contentType)
-			response, err := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500").Test(request)
+			response, err := newApp(store, "demo-bucket", "", nil).Test(request)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -249,7 +249,7 @@ func TestUploadErrors(t *testing.T) {
 			return uploadRequest(t, nil)
 		}, nil, http.StatusBadRequest},
 		{"oversized file", func(t *testing.T) *http.Request {
-			return uploadRequest(t, make([]byte, maxUploadSize+1))
+			return uploadRequest(t, make([]byte, maxProxyUploadSize+1))
 		}, nil, http.StatusRequestEntityTooLarge},
 		{"storage failure", func(t *testing.T) *http.Request {
 			return uploadRequest(t, []byte("%PDF-1.7\nsample"))
@@ -258,7 +258,7 @@ func TestUploadErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := &mockStore{err: tt.err}
-			response, err := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500").Test(tt.req(t), -1)
+			response, err := newApp(store, "demo-bucket", "", nil).Test(tt.req(t), -1)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -275,13 +275,13 @@ func TestUploadErrors(t *testing.T) {
 }
 
 func TestCORS(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", "http://127.0.0.1:5500")
+	app := newApp(&mockStore{}, "demo-bucket", "", nil)
 	for _, tt := range []struct {
 		origin string
 		want   string
 	}{
-		{"http://127.0.0.1:5500", "http://127.0.0.1:5500"},
-		{"http://example.com", ""},
+		{"http://127.0.0.1:5500", "*"},
+		{"http://example.com", "*"},
 	} {
 		t.Run(tt.origin, func(t *testing.T) {
 			req := httptest.NewRequest(http.MethodOptions, "/download", nil)
@@ -310,7 +310,7 @@ func TestObjectListAndDelete(t *testing.T) {
 		IsTruncated:           aws.Bool(true),
 		NextContinuationToken: aws.String("next"),
 	}}
-	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	app := newApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects?prefix=other/&continuationToken=page", nil))
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +345,7 @@ func TestObjectListAndDelete(t *testing.T) {
 
 func TestObjectListAndDeleteErrors(t *testing.T) {
 	store := &mockStore{listOutput: &s3.ListObjectsV2Output{IsTruncated: aws.Bool(true)}, deleteErr: errors.New("storage unavailable")}
-	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	app := newApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects", nil))
 	if err != nil {
 		t.Fatal(err)
@@ -385,7 +385,7 @@ func TestFolderUpload(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/upload", &body)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	store := &mockStore{}
-	app := newApp(store, "demo-bucket", "", "http://127.0.0.1:5500")
+	app := newApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(request)
 	if err != nil {
 		t.Fatal(err)
