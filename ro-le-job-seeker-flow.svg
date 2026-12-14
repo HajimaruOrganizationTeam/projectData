@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title description">
+  <title id="title">RO-LE job seeker flow</title>
+  <desc id="description">Job seekers discover a job, optionally view the company, decide to apply, sign in and complete their profile if needed, submit an application, track it and optionally withdraw it according to its status.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#46695b"/>
+    </marker>
+    <style>
+      text { font-family: Thonburi, "Noto Sans Thai", Arial, sans-serif; fill: #173c31; }
+      .title { font-family: Arial, sans-serif; font-size: 41px; font-weight: 700; }
+      .subtitle { font-family: Arial, sans-serif; font-size: 20px; fill: #627c70; }
+      .section { font-family: Arial, sans-serif; font-size: 21px; font-weight: 700; letter-spacing: 1px; }
+      .step { font-size: 23px; font-weight: 700; }
+      .detail { font-size: 18px; fill: #577267; }
+      .decision { font-size: 21px; font-weight: 700; }
+      .branch { font-size: 19px; font-weight: 700; fill: #28775c; }
+      .edge { fill: none; stroke: #46695b; stroke-width: 3; stroke-linejoin: round; marker-end: url(#arrow); }
+      .box { fill: #fff; stroke: #8fb7a4; stroke-width: 2; }
+      .diamond { fill: #fff9ec; stroke: #d7ae67; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1920" height="1080" fill="#f7faf8"/>
+  <text x="66" y="61" class="title">RO-LE · Job Seeker Flow</text>
+  <text x="68" y="93" class="subtitle">From job discovery to application tracking</text>
+  <rect x="50" y="120" width="575" height="900" rx="24" fill="#edf6f1"/>
+  <rect x="665" y="120" width="575" height="900" rx="24" fill="#f0f5fb"/>
+  <rect x="1280" y="120" width="590" height="900" rx="24" fill="#fff5ec"/>
+  <text x="76" y="158" class="section" fill="#28775c">01  DISCOVER</text>
+  <text x="691" y="158" class="section" fill="#426d98">02  PREPARE &amp; APPLY</text>
+  <text x="1306" y="158" class="section" fill="#a16b40">03  TRACK</text>
+
+  <g class="edge">
+    <path d="M350 231 V251"/>
+    <path d="M350 301 V321"/>
+    <path d="M350 371 V391"/>
+    <path d="M350 441 V461"/>
+    <path d="M350 511 V546"/>
+    <path d="M350 654 V791"/>
+    <path d="M242 600 H170 V672"/>
+    <path d="M170 730 V845 H242"/>
+    <path d="M458 845 H595 V416 H490"/>
+    <path d="M350 899 V965 H750 V850 H832"/>
+    <path d="M940 796 V770"/>
+    <path d="M940 710 V674"/>
+    <path d="M1048 850 H1150 V690 H940 V674"/>
+    <path d="M940 566 V530"/>
+    <path d="M940 460 V380"/>
+    <path d="M1048 620 H1190 V410 H940 V380"/>
+    <path d="M1090 340 H1390"/>
+    <path d="M1575 380 V456"/>
+    <path d="M1465 510 H1380 V620"/>
+    <path d="M1380 690 V800 H1490"/>
+    <path d="M1685 510 H1765 V800 H1660"/>
+  </g>
+
+  <rect x="250" y="186" width="200" height="45" rx="22.5" fill="#347e63"/>
+  <text x="350" y="216" text-anchor="middle" fill="#fff" style="fill:#fff" class="step">Start</text>
+  <rect class="box" x="210" y="251" width="280" height="50" rx="10"/>
+  <text x="350" y="284" text-anchor="middle" class="step">เปิด Landing Page</text>
+  <rect class="box" x="210" y="321" width="280" height="50" rx="10"/>
+  <text x="350" y="354" text-anchor="middle" class="step" style="font-size:20px">Job Board · งานที่เผยแพร่</text>
+  <rect class="box" x="210" y="391" width="280" height="50" rx="10"/>
+  <text x="350" y="424" text-anchor="middle" class="step">ค้นหางาน</text>
+  <rect class="box" x="210" y="461" width="280" height="50" rx="10"/>
+  <text x="350" y="494" text-anchor="middle" class="step">ดูรายละเอียดงาน</text>
+  <path class="diamond" d="M350 546 L458 600 L350 654 L242 600 Z"/>
+  <text x="350" y="595" text-anchor="middle" class="decision">ดูโปรไฟล์</text>
+  <text x="350" y="623" text-anchor="middle" class="decision">บริษัท?</text>
+  <rect class="box" x="65" y="672" width="210" height="58" rx="10"/>
+  <text x="170" y="709" text-anchor="middle" class="step">ดูโปรไฟล์บริษัท</text>
+  <path class="diamond" d="M350 791 L458 845 L350 899 L242 845 Z"/>
+  <text x="350" y="852" text-anchor="middle" class="decision">สมัครงาน?</text>
+  <text x="181" y="588" class="branch">ใช่</text>
+  <text x="360" y="683" class="branch">ไม่</text>
+  <text x="539" y="834" class="branch">ไม่</text>
+  <text x="362" y="938" class="branch">ใช่</text>
+
+  <path class="diamond" d="M940 796 L1048 850 L940 904 L832 850 Z"/>
+  <text x="940" y="856" text-anchor="middle" class="decision">ล็อกอินแล้ว?</text>
+  <rect class="box" x="790" y="710" width="300" height="60" rx="10"/>
+  <text x="940" y="748" text-anchor="middle" class="step">Register หรือ Login</text>
+  <path class="diamond" d="M940 566 L1048 620 L940 674 L832 620 Z"/>
+  <text x="940" y="626" text-anchor="middle" class="decision">มีโปรไฟล์แล้ว?</text>
+  <rect class="box" x="785" y="460" width="310" height="70" rx="10"/>
+  <text x="940" y="488" text-anchor="middle" class="step">สร้างโปรไฟล์</text>
+  <text x="940" y="514" text-anchor="middle" class="detail">Skills และ Open to work</text>
+  <rect x="790" y="300" width="300" height="80" rx="12" fill="#dcefe5" stroke="#55a17e" stroke-width="2"/>
+  <text x="940" y="330" text-anchor="middle" class="step">ส่งใบสมัคร</text>
+  <text x="940" y="357" text-anchor="middle" class="detail">คำถามคัดกรอง / แบบประเมิน (ถ้ามี)</text>
+  <text x="952" y="790" class="branch">ยัง</text>
+  <text x="1102" y="839" class="branch">แล้ว</text>
+  <text x="952" y="557" class="branch">ยัง</text>
+  <text x="1144" y="609" class="branch">แล้ว</text>
+
+  <rect class="box" x="1390" y="300" width="370" height="80" rx="12"/>
+  <text x="1575" y="349" text-anchor="middle" class="step">ติดตามสถานะใบสมัคร</text>
+  <path class="diamond" d="M1575 456 L1685 510 L1575 564 L1465 510 Z"/>
+  <text x="1575" y="516" text-anchor="middle" class="decision">ถอนใบสมัคร?</text>
+  <rect class="box" x="1295" y="620" width="170" height="70" rx="10"/>
+  <text x="1380" y="648" text-anchor="middle" class="step">ถอนใบสมัคร</text>
+  <text x="1380" y="674" text-anchor="middle" class="detail">ตามสถานะ</text>
+  <rect x="1490" y="775" width="170" height="50" rx="25" fill="#347e63"/>
+  <text x="1575" y="808" text-anchor="middle" class="step" style="fill:#fff">จบเส้นทาง</text>
+  <text x="1405" y="498" class="branch">ใช่</text>
+  <text x="1710" y="498" class="branch">ไม่</text>
+  <text x="66" y="1054" class="subtitle">Proposed user journey · withdrawal rules and company-profile behavior require confirmation</text>
+</svg>

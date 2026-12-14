@@ -1,0 +1,214 @@
+package main
+
+import (
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"io"
+	"log"
+	"net/http"
+	"regexp"
+	"strings"
+
+	"github.com/aws/aws-sdk-go-v2/aws"
+	"github.com/aws/aws-sdk-go-v2/service/s3"
+	"github.com/aws/smithy-go"
+	"github.com/gofiber/fiber/v2"
+)
+
+var uploadIDPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
+
+type fileHandlers struct {
+	store      objectStore
+	bucket     string
+	publicBase string
+}
+
+func validFolder(folder string) bool {
+	return folder == "uploads" || folder == "upload" || folder == "test"
+}
+
+func (h fileHandlers) upload(c *fiber.Ctx) error {
+	file, err := c.FormFile("file")
+
+	if err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Provide a file in the multipart field 'file'",
+		})
+	}
+	if file.Size == 0 {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "File must not be empty",
+		})
+	}
+	if file.Size > maxUploadSize {
+		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
+			"error": "File exceeds the 1 GiB limit",
+		})
+	}
+	folder := c.FormValue("folder")
+	// log.Printf("uploaded file: %+v", file)
+	// log.Printf("folder: %s", folder)
+	if folder == "" {
+		folder = "uploads"
+	} else if folder != "upload" && folder != "test" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Folder must be 'upload' or 'test'"})
+	}
+
+	body, err := file.Open()
+	if err != nil {
+		log.Printf("open upload: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Could not read the file"})
+	}
+	defer body.Close()
+
+	header := make([]byte, 512)
+	n, err := io.ReadFull(body, header)
+	if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		log.Printf("read upload: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Could not read the file"})
+	}
+	if _, err := body.Seek(0, io.SeekStart); err != nil {
+		log.Printf("rewind upload: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Could not read the file"})
+	}
+
+	id := make([]byte, 16)
+	if _, err := rand.Read(id); err != nil {
+		log.Printf("generate object key: %v", err)
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{"error": "Could not prepare the upload"})
+	}
+	key := folder + "/" + hex.EncodeToString(id)
+	contentType := http.DetectContentType(header[:n])
+	_, err = h.store.PutObject(c.UserContext(), &s3.PutObjectInput{
+		Bucket:      aws.String(h.bucket),
+		Key:         aws.String(key),
+		Body:        body,
+		ContentType: aws.String(contentType),
+	})
+	if err != nil {
+		log.Printf("R2 upload failed: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "R2 upload failed"})
+	}
+
+	previewPath := "/files/" + key
+	if folder == "uploads" {
+		previewPath = "/files/" + hex.EncodeToString(id)
+	}
+	result := fiber.Map{"key": key, "contentType": contentType, "downloadUrl": previewPath}
+	if h.publicBase != "" {
+		result["url"] = h.publicBase + "/" + key
+	}
+	return c.Status(fiber.StatusCreated).JSON(result)
+}
+
+func (h fileHandlers) sendObject(c *fiber.Ctx, key string) error {
+	object, err := h.store.GetObject(c.UserContext(), &s3.GetObjectInput{
+		Bucket: aws.String(h.bucket),
+		Key:    aws.String(key),
+	})
+	if err != nil {
+		var apiErr smithy.APIError
+		if errors.As(err, &apiErr) && (apiErr.ErrorCode() == "NoSuchKey" || apiErr.ErrorCode() == "NotFound") {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "File not found"})
+		}
+		log.Printf("R2 download failed: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "R2 download failed"})
+	}
+	c.Set(fiber.HeaderContentType, "application/octet-stream")
+	c.Set(fiber.HeaderContentDisposition, "attachment")
+	c.Set("X-Content-Type-Options", "nosniff")
+	c.Set(fiber.HeaderCacheControl, "no-store")
+	if object.ContentType != nil {
+		c.Set("X-Object-Content-Type", aws.ToString(object.ContentType))
+	}
+	return c.SendStream(object.Body)
+}
+
+func (h fileHandlers) preview(c *fiber.Ctx) error {
+	id := c.Params("id")
+	folder := c.Params("folder")
+	if folder == "" {
+		folder = "uploads"
+	}
+	if !validFolder(folder) || !uploadIDPattern.MatchString(id) {
+		return c.Status(fiber.StatusNotFound).JSON(fiber.Map{"error": "File not found"})
+	}
+	return h.sendObject(c, folder+"/"+id)
+}
+
+func (h fileHandlers) download(c *fiber.Ctx) error {
+	var request struct {
+		Key string `json:"key"`
+	}
+	if !c.Is("json") || c.BodyParser(&request) != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide a JSON object with a valid upload key"})
+	}
+	folder, id, ok := strings.Cut(request.Key, "/")
+	if !ok || !validFolder(folder) || !uploadIDPattern.MatchString(id) {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide a JSON object with a valid upload key"})
+	}
+	return h.sendObject(c, request.Key)
+}
+
+func (h fileHandlers) previewObject(c *fiber.Ctx) error {
+	var request struct {
+		Key string `json:"key"`
+	}
+	if !c.Is("json") || c.BodyParser(&request) != nil || request.Key == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide a JSON object with a file key"})
+	}
+	return h.sendObject(c, request.Key)
+}
+
+func (h fileHandlers) listObjects(c *fiber.Ctx) error {
+	input := &s3.ListObjectsV2Input{
+		Bucket:    aws.String(h.bucket),
+		Prefix:    aws.String(c.Query("prefix")),
+		Delimiter: aws.String("/"),
+		MaxKeys:   aws.Int32(200),
+	}
+	if token := c.Query("continuationToken"); token != "" {
+		input.ContinuationToken = aws.String(token)
+	}
+	output, err := h.store.ListObjectsV2(c.UserContext(), input)
+	if err != nil {
+		log.Printf("R2 list failed: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "R2 list failed"})
+	}
+	if aws.ToBool(output.IsTruncated) && aws.ToString(output.NextContinuationToken) == "" {
+		log.Print("R2 list returned a truncated page without a continuation token")
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "R2 list returned an incomplete page"})
+	}
+	folders := make([]string, 0, len(output.CommonPrefixes))
+	for _, folder := range output.CommonPrefixes {
+		folders = append(folders, aws.ToString(folder.Prefix))
+	}
+	files := make([]string, 0, len(output.Contents))
+	for _, file := range output.Contents {
+		files = append(files, aws.ToString(file.Key))
+	}
+	return c.JSON(fiber.Map{
+		"folders":           folders,
+		"files":             files,
+		"continuationToken": aws.ToString(output.NextContinuationToken),
+	})
+}
+
+func (h fileHandlers) deleteObject(c *fiber.Ctx) error {
+	var request struct {
+		Key string `json:"key"`
+	}
+	if !c.Is("json") || c.BodyParser(&request) != nil || request.Key == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "Provide a JSON object with a file key"})
+	}
+	_, err := h.store.DeleteObject(c.UserContext(), &s3.DeleteObjectInput{
+		Bucket: aws.String(h.bucket),
+		Key:    aws.String(request.Key),
+	})
+	if err != nil {
+		log.Printf("R2 delete failed: %v", err)
+		return c.Status(fiber.StatusBadGateway).JSON(fiber.Map{"error": "R2 delete failed"})
+	}
+	return c.SendStatus(fiber.StatusNoContent)
+}

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1920" height="1080" viewBox="0 0 1920 1080" role="img" aria-labelledby="title description">
+  <title id="title">RO-LE employer flow</title>
+  <desc id="description">An employer visits the landing page, registers or logs in, creates a company if needed, manages HR roles, and uses the dashboard to manage jobs, search talent, and track applicants. The source diagram also depicts social sharing and bulk actions, which require scope confirmation.</desc>
+  <defs>
+    <marker id="arrow" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0 0 L9 4.5 L0 9 Z" fill="#46695b"/>
+    </marker>
+    <style>
+      text { font-family: Thonburi, "Noto Sans Thai", Arial, sans-serif; fill: #173c31; }
+      .title { font-family: Arial, sans-serif; font-size: 41px; font-weight: 700; }
+      .subtitle { font-family: Arial, sans-serif; font-size: 20px; fill: #627c70; }
+      .section { font-family: Arial, sans-serif; font-size: 21px; font-weight: 700; letter-spacing: 1px; }
+      .step { font-size: 23px; font-weight: 700; }
+      .detail { font-size: 18px; fill: #577267; }
+      .decision { font-size: 22px; font-weight: 700; }
+      .branch { font-size: 19px; font-weight: 700; fill: #28775c; }
+      .edge { fill: none; stroke: #46695b; stroke-width: 3; stroke-linejoin: round; marker-end: url(#arrow); }
+      .box { fill: #fff; stroke: #8fb7a4; stroke-width: 2; }
+      .diamond { fill: #fff9ec; stroke: #d7ae67; stroke-width: 2; }
+    </style>
+  </defs>
+  <rect width="1920" height="1080" fill="#f7faf8"/>
+  <text x="66" y="61" class="title">RO-LE · Employer Flow</text>
+  <text x="68" y="93" class="subtitle">From employer onboarding to hiring and applicant tracking</text>
+  <rect x="50" y="120" width="575" height="870" rx="24" fill="#edf6f1"/>
+  <rect x="665" y="120" width="575" height="870" rx="24" fill="#f0f5fb"/>
+  <rect x="1280" y="120" width="590" height="870" rx="24" fill="#fff5ec"/>
+  <text x="76" y="158" class="section">01  EMPLOYER ACCOUNT</text>
+  <text x="691" y="158" class="section">02  COMPANY &amp; ACCESS</text>
+  <text x="1306" y="158" class="section">03  HIRING TOOLS</text>
+
+  <g class="edge">
+    <path d="M337 230 V258"/>
+    <path d="M337 318 V350"/>
+    <path d="M232 405 H190 V535"/>
+    <path d="M442 405 H485 V535"/>
+    <path d="M190 600 V650 H485" style="marker-end:none"/>
+    <path d="M485 600 V650" style="marker-end:none"/>
+    <path d="M485 650 H650 V350 H817"/>
+    <path d="M925 405 V480"/>
+    <path d="M925 550 V640"/>
+    <path d="M1033 350 H1165 V610 H925 V640"/>
+    <path d="M925 710 V760"/>
+    <path d="M1075 795 H1255 V270 H1305"/>
+    <path d="M1255 585 H1305"/>
+    <path d="M1427 310 V390"/>
+    <path d="M1717 310 V390"/>
+    <path d="M1840 270 H1855 V772 H1840"/>
+    <path d="M1575 620 V740"/>
+    <path d="M1575 805 V880"/>
+  </g>
+
+  <rect x="237" y="185" width="200" height="45" rx="22.5" fill="#347e63"/>
+  <text x="337" y="215" text-anchor="middle" class="step" style="fill:#fff">Start</text>
+  <rect class="box" x="195" y="258" width="284" height="60" rx="10"/>
+  <text x="337" y="296" text-anchor="middle" class="step">เปิด Landing Page</text>
+  <path class="diamond" d="M337 350 L442 405 L337 460 L232 405 Z"/>
+  <text x="337" y="412" text-anchor="middle" class="decision">มีบัญชีแล้ว?</text>
+  <rect class="box" x="70" y="535" width="240" height="65" rx="10"/>
+  <text x="190" y="575" text-anchor="middle" class="step">Register employer</text>
+  <rect class="box" x="365" y="535" width="240" height="65" rx="10"/>
+  <text x="485" y="575" text-anchor="middle" class="step">Login for employer</text>
+  <text x="175" y="473" class="branch">ยัง</text>
+  <text x="495" y="473" class="branch">แล้ว</text>
+
+  <path class="diamond" d="M925 295 L1033 350 L925 405 L817 350 Z"/>
+  <text x="925" y="357" text-anchor="middle" class="decision">มีบริษัทแล้ว?</text>
+  <rect class="box" x="765" y="480" width="320" height="70" rx="10"/>
+  <text x="925" y="509" text-anchor="middle" class="step">Company registration</text>
+  <text x="925" y="535" text-anchor="middle" class="detail">และ Company profile</text>
+  <rect class="box" x="765" y="640" width="320" height="70" rx="10"/>
+  <text x="925" y="669" text-anchor="middle" class="step">Multi HR</text>
+  <text x="925" y="695" text-anchor="middle" class="detail">และ Role management</text>
+  <rect x="775" y="760" width="300" height="70" rx="12" fill="#dcefe5" stroke="#55a17e" stroke-width="2"/>
+  <text x="925" y="803" text-anchor="middle" class="step">Dashboard</text>
+  <text x="937" y="449" class="branch">ยัง</text>
+  <text x="1102" y="338" class="branch">แล้ว</text>
+
+  <rect class="box" x="1305" y="230" width="535" height="80" rx="12"/>
+  <text x="1572" y="262" text-anchor="middle" class="step">Job announcement</text>
+  <text x="1572" y="289" text-anchor="middle" class="detail">และ Job post management</text>
+  <rect class="box" x="1305" y="390" width="245" height="80" rx="12"/>
+  <text x="1427" y="422" text-anchor="middle" class="step" style="font-size:21px">Pre-screen questions</text>
+  <text x="1427" y="449" text-anchor="middle" class="detail">และ Skill assessments</text>
+  <rect class="box" x="1595" y="390" width="245" height="80" rx="12"/>
+  <text x="1717" y="422" text-anchor="middle" class="step" style="font-size:21px">One-click social</text>
+  <text x="1717" y="449" text-anchor="middle" class="detail">sharing*</text>
+  <rect class="box" x="1305" y="550" width="535" height="70" rx="12"/>
+  <text x="1572" y="580" text-anchor="middle" class="step">Talent search</text>
+  <text x="1572" y="606" text-anchor="middle" class="detail">และ Ready to start immediately</text>
+  <rect class="box" x="1305" y="740" width="535" height="65" rx="12"/>
+  <text x="1572" y="780" text-anchor="middle" class="step">Applicant tracking</text>
+  <rect x="1305" y="880" width="535" height="65" rx="12" fill="#dcefe5" stroke="#55a17e" stroke-width="2"/>
+  <text x="1572" y="920" text-anchor="middle" class="step">เปลี่ยนสถานะทีละคน หรือ Bulk Actions*</text>
+
+  <text x="66" y="1030" class="subtitle">* Direct social sharing and bulk status changes require scope confirmation; MVP1 includes job-link sharing</text>
+  <text x="66" y="1057" class="subtitle">and authorized resume downloads. Recruiter status-change requests require HR admin approval.</text>
+</svg>
