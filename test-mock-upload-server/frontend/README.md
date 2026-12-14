@@ -4,6 +4,20 @@ This static site uses the separate R2 upload backend to obtain short-lived
 presigned URLs, then uploads and downloads directly from Cloudflare R2. It
 does not contain R2 credentials.
 
+## Layout
+
+```text
+frontend/
+  index.html
+  preview.html
+  css/                     page styles
+  js/config.js             backend URL
+  js/r2.js                 fetch a stored R2 object
+  js/preview.js            preview helpers
+  js/app.js                upload page
+  js/preview-page.js       preview page
+```
+
 ## Run locally
 
 Start the backend first. From this directory serve the files over HTTP:
@@ -12,7 +26,7 @@ Start the backend first. From this directory serve the files over HTTP:
 python3 -m http.server 5500 --bind 127.0.0.1
 ```
 
-Open <http://127.0.0.1:5500/>. Edit `config.js` to match your backend URL.
+Open <http://127.0.0.1:5500/>. Edit `js/config.js` to match your backend URL.
 The backend must support the `/upload-url` and `/read-url` endpoints; see
 the `FinalProjectBackendRoLe` backend. Configure the R2 bucket CORS policy
 to allow the frontend origin, GET, PUT, and the Content-Type request header.

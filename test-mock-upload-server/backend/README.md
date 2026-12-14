@@ -3,12 +3,32 @@
 This Go API uploads to and retrieves files from Cloudflare R2. It is a demo,
 not a mock storage server: uploads use the configured R2 bucket.
 
+## Layout
+
+```text
+backend/
+  main.go                  process entrypoint
+  apps/routers/            route wiring
+  apps/handlers/           HTTP handlers
+  apps/repositories/       R2 client and storage interfaces
+  shared/config/           environment and listen address
+  shared/database/         PostgreSQL connection
+  shared/health/           liveness and readiness checks
+```
+
 ## Run locally
 
 Install Go 1.27.5 or later. Copy `.env.example` to `.env` and set your R2
 account ID, bucket name, and R2 access keys with bucket listing, object-read,
-object-write, and object-delete permissions. Keep `.env` private; it is ignored
-by Git.
+object-write, and object-delete permissions. Keep `.env` private; Git ignores
+`.env` and does not ignore `.env.example`.
+
+PostgreSQL is optional for the current R2 demo. To connect Aiven PostgreSQL,
+set either `DATABASE_URL` to the Aiven Service URI, or set `DB_HOST`,
+`DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`, `DB_SSLMODE`, and
+`DB_SSL_CA_PATH`. Aiven uses SSL, so `DB_SSLMODE` is usually `require`.
+`DB_SSL_CA_PATH` is the downloaded CA certificate path, used when verifying
+the server certificate. Existing environment variables override `.env`.
 
 ```sh
 go run .
@@ -20,11 +40,31 @@ taking precedence over `LISTEN_ADDR`; this supports Vercel's assigned port.
 The API permits browser requests from any origin. Existing environment
 variables override `.env`.
 
+## Health checks
+
+`GET /health` is a liveness check. It returns `200` with
+`{"status":"ok","service":"r2-upload-backend"}` when the API process is up.
+
+`GET /health/db` checks PostgreSQL with `SELECT 1`. It returns `200` with
+`{"status":"ok","database":"connected"}` when the database answers, or `503`
+when the database is missing or unreachable.
+
+`GET /ready` is a readiness check. It lists one object from the configured R2
+bucket. It returns `200` with `{"status":"ok","checks":{"r2":"ok"}}` when R2
+is reachable, or `503` when the bucket cannot be listed.
+
+```sh
+curl http://127.0.0.1:8081/health
+curl http://127.0.0.1:8081/health/db
+curl http://127.0.0.1:8081/ready
+```
+
 ## Vercel and direct R2 access
 
 Vercel's Go runtime requires the Go framework preset and supplies `PORT`.
 Set the R2 environment variables in the Vercel project and redeploy after
-changing them. Vercel limits request and non-streamed response bodies to
+changing them. If the Vercel project root is this backend folder, the
+entrypoint is `main.go`. Vercel limits request and non-streamed response bodies to
 4.5 MB, so the browser uses short-lived presigned R2 URLs for uploads and
 downloads instead of sending file contents through Vercel.
 

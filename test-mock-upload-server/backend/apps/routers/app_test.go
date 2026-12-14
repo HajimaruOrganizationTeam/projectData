@@ -1,4 +1,4 @@
-package main
+package routers
 
 import (
 	"bytes"
@@ -12,62 +12,13 @@ import (
 	"strings"
 	"testing"
 
+	"example.com/r2-upload-backend/apps/handlers"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/aws-sdk-go-v2/service/s3/types"
 	"github.com/aws/smithy-go"
 )
-
-type mockStore struct {
-	input       *s3.PutObjectInput
-	body        []byte
-	err         error
-	getErr      error
-	getInput    *s3.GetObjectInput
-	contentType *string
-	listInput   *s3.ListObjectsV2Input
-	listOutput  *s3.ListObjectsV2Output
-	listErr     error
-	deleteInput *s3.DeleteObjectInput
-	deleteErr   error
-}
-
-func (m *mockStore) ListObjectsV2(_ context.Context, input *s3.ListObjectsV2Input, _ ...func(*s3.Options)) (*s3.ListObjectsV2Output, error) {
-	m.listInput = input
-	if m.listErr != nil {
-		return nil, m.listErr
-	}
-	if m.listOutput == nil {
-		return &s3.ListObjectsV2Output{}, nil
-	}
-	return m.listOutput, nil
-}
-
-func (m *mockStore) DeleteObject(_ context.Context, input *s3.DeleteObjectInput, _ ...func(*s3.Options)) (*s3.DeleteObjectOutput, error) {
-	m.deleteInput = input
-	if m.deleteErr != nil {
-		return nil, m.deleteErr
-	}
-	return &s3.DeleteObjectOutput{}, nil
-}
-
-func (m *mockStore) GetObject(_ context.Context, input *s3.GetObjectInput, _ ...func(*s3.Options)) (*s3.GetObjectOutput, error) {
-	m.getInput = input
-	if m.getErr != nil {
-		return nil, m.getErr
-	}
-	return &s3.GetObjectOutput{Body: io.NopCloser(bytes.NewReader(m.body)), ContentType: m.contentType}, nil
-}
-
-func (m *mockStore) PutObject(_ context.Context, input *s3.PutObjectInput, _ ...func(*s3.Options)) (*s3.PutObjectOutput, error) {
-	m.input = input
-	var err error
-	m.body, err = io.ReadAll(input.Body)
-	if err != nil {
-		return nil, err
-	}
-	return &s3.PutObjectOutput{}, m.err
-}
 
 func uploadRequest(t *testing.T, data []byte) *http.Request {
 	t.Helper()
@@ -90,7 +41,7 @@ func uploadRequest(t *testing.T, data []byte) *http.Request {
 
 func TestUpload(t *testing.T) {
 	store := &mockStore{}
-	app := newApp(store, "demo-bucket", "https://example.r2.dev", nil)
+	app := NewApp(store, "demo-bucket", "https://example.r2.dev", nil)
 	pdf := []byte("%PDF-1.7\nsample")
 	request := uploadRequest(t, pdf)
 	request.Header.Set("Origin", "http://127.0.0.1:5500")
@@ -158,7 +109,7 @@ func TestDownloadErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := &mockStore{getErr: tt.err}
-			response, err := newApp(store, "demo-bucket", "", nil).Test(httptest.NewRequest(http.MethodGet, tt.path, nil))
+			response, err := NewApp(store, "demo-bucket", "", nil).Test(httptest.NewRequest(http.MethodGet, tt.path, nil))
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -176,7 +127,7 @@ func TestDownloadErrors(t *testing.T) {
 func TestPostDownload(t *testing.T) {
 	const key = "uploads/0123456789abcdef0123456789abcdef"
 	store := &mockStore{body: []byte("saved file")}
-	app := newApp(store, "demo-bucket", "", nil)
+	app := NewApp(store, "demo-bucket", "", nil)
 	request := httptest.NewRequest(http.MethodPost, "/download", strings.NewReader(`{"key":"`+key+`"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "http://127.0.0.1:5500")
@@ -220,7 +171,7 @@ func TestPostDownloadErrors(t *testing.T) {
 			store := &mockStore{getErr: tt.storeErr}
 			request := httptest.NewRequest(http.MethodPost, "/download", strings.NewReader(tt.body))
 			request.Header.Set("Content-Type", tt.contentType)
-			response, err := newApp(store, "demo-bucket", "", nil).Test(request)
+			response, err := NewApp(store, "demo-bucket", "", nil).Test(request)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -249,7 +200,7 @@ func TestUploadErrors(t *testing.T) {
 			return uploadRequest(t, nil)
 		}, nil, http.StatusBadRequest},
 		{"oversized file", func(t *testing.T) *http.Request {
-			return uploadRequest(t, make([]byte, maxProxyUploadSize+1))
+			return uploadRequest(t, make([]byte, handlers.MaxProxyUploadSize+1))
 		}, nil, http.StatusRequestEntityTooLarge},
 		{"storage failure", func(t *testing.T) *http.Request {
 			return uploadRequest(t, []byte("%PDF-1.7\nsample"))
@@ -258,7 +209,7 @@ func TestUploadErrors(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			store := &mockStore{err: tt.err}
-			response, err := newApp(store, "demo-bucket", "", nil).Test(tt.req(t), -1)
+			response, err := NewApp(store, "demo-bucket", "", nil).Test(tt.req(t), -1)
 			if err != nil {
 				t.Fatal(err)
 			}
@@ -275,7 +226,7 @@ func TestUploadErrors(t *testing.T) {
 }
 
 func TestCORS(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", nil)
+	app := NewApp(&mockStore{}, "demo-bucket", "", nil)
 	for _, tt := range []struct {
 		origin string
 		want   string
@@ -310,7 +261,7 @@ func TestObjectListAndDelete(t *testing.T) {
 		IsTruncated:           aws.Bool(true),
 		NextContinuationToken: aws.String("next"),
 	}}
-	app := newApp(store, "demo-bucket", "", nil)
+	app := NewApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects?prefix=other/&continuationToken=page", nil))
 	if err != nil {
 		t.Fatal(err)
@@ -345,7 +296,7 @@ func TestObjectListAndDelete(t *testing.T) {
 
 func TestObjectListAndDeleteErrors(t *testing.T) {
 	store := &mockStore{listOutput: &s3.ListObjectsV2Output{IsTruncated: aws.Bool(true)}, deleteErr: errors.New("storage unavailable")}
-	app := newApp(store, "demo-bucket", "", nil)
+	app := NewApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/objects", nil))
 	if err != nil {
 		t.Fatal(err)
@@ -385,7 +336,7 @@ func TestFolderUpload(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/upload", &body)
 	request.Header.Set("Content-Type", writer.FormDataContentType())
 	store := &mockStore{}
-	app := newApp(store, "demo-bucket", "", nil)
+	app := NewApp(store, "demo-bucket", "", nil)
 	response, err := app.Test(request)
 	if err != nil {
 		t.Fatal(err)
@@ -406,5 +357,120 @@ func TestFolderUpload(t *testing.T) {
 	defer preview.Body.Close()
 	if preview.StatusCode != http.StatusOK || store.getInput == nil || aws.ToString(store.getInput.Key) != result["key"] {
 		t.Fatalf("unexpected preview: status %d, input %+v", preview.StatusCode, store.getInput)
+	}
+}
+
+type stubChecker struct {
+	err error
+}
+
+func (s stubChecker) Ping(context.Context) error {
+	return s.err
+}
+
+func TestHealth(t *testing.T) {
+	app := NewApp(&mockStore{}, "demo-bucket", "", nil)
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/health", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || result["status"] != "ok" || result["service"] != "r2-upload-backend" {
+		t.Fatalf("unexpected health response: status %d, body %v", response.StatusCode, result)
+	}
+	if response.Header.Get("Cache-Control") != "no-store" {
+		t.Fatal("health response should not be cached")
+	}
+}
+
+func TestDatabaseHealth(t *testing.T) {
+	app := NewAppWithDatabase(&mockStore{}, "demo-bucket", "", nil, stubChecker{})
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/health/db", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || result["status"] != "ok" || result["database"] != "connected" {
+		t.Fatalf("unexpected database health response: status %d, body %v", response.StatusCode, result)
+	}
+}
+
+func TestDatabaseHealthWhenDisconnected(t *testing.T) {
+	app := NewAppWithDatabase(&mockStore{}, "demo-bucket", "", nil, stubChecker{err: errors.New("database unavailable")})
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/health/db", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusServiceUnavailable || result["status"] != "unavailable" || result["database"] != "disconnected" {
+		t.Fatalf("unexpected database health failure: status %d, body %v", response.StatusCode, result)
+	}
+}
+
+func TestDatabaseHealthWhenMissing(t *testing.T) {
+	app := NewApp(&mockStore{}, "demo-bucket", "", nil)
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/health/db", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result map[string]string
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusServiceUnavailable || result["database"] != "missing" {
+		t.Fatalf("unexpected missing database health: status %d, body %v", response.StatusCode, result)
+	}
+}
+
+func TestReady(t *testing.T) {
+	store := &mockStore{}
+	app := NewApp(store, "demo-bucket", "", nil)
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result struct {
+		Status string            `json:"status"`
+		Checks map[string]string `json:"checks"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusOK || result.Status != "ok" || result.Checks["r2"] != "ok" ||
+		store.listInput == nil || aws.ToString(store.listInput.Bucket) != "demo-bucket" {
+		t.Fatalf("unexpected ready response: status %d, body %+v, input %+v", response.StatusCode, result, store.listInput)
+	}
+}
+
+func TestReadyWhenStorageUnavailable(t *testing.T) {
+	app := NewApp(&mockStore{listErr: errors.New("storage unavailable")}, "demo-bucket", "", nil)
+	response, err := app.Test(httptest.NewRequest(http.MethodGet, "/ready", nil))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer response.Body.Close()
+	var result struct {
+		Status string            `json:"status"`
+		Checks map[string]string `json:"checks"`
+	}
+	if err := json.NewDecoder(response.Body).Decode(&result); err != nil {
+		t.Fatal(err)
+	}
+	if response.StatusCode != http.StatusServiceUnavailable || result.Status != "unavailable" || result.Checks["r2"] != "error" {
+		t.Fatalf("unexpected ready failure: status %d, body %+v", response.StatusCode, result)
 	}
 }

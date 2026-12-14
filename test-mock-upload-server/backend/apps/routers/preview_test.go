@@ -1,4 +1,4 @@
-package main
+package routers
 
 import (
 	"errors"
@@ -17,7 +17,7 @@ func TestObjectPreview(t *testing.T) {
 	request := httptest.NewRequest(http.MethodPost, "/preview", strings.NewReader(`{"key":"other/nested/a & b.txt"}`))
 	request.Header.Set("Content-Type", "application/json")
 	request.Header.Set("Origin", "http://127.0.0.1:5500")
-	response, err := newApp(store, "demo-bucket", "", nil).Test(request)
+	response, err := NewApp(store, "demo-bucket", "", nil).Test(request)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -58,7 +58,7 @@ func TestObjectPreviewErrors(t *testing.T) {
 			store := &mockStore{getErr: tt.storeErr}
 			request := httptest.NewRequest(http.MethodPost, "/preview", strings.NewReader(tt.body))
 			request.Header.Set("Content-Type", tt.contentType)
-			response, err := newApp(store, "demo-bucket", "", nil).Test(request)
+			response, err := NewApp(store, "demo-bucket", "", nil).Test(request)
 			if err != nil {
 				t.Fatal(err)
 			}

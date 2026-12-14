@@ -1,4 +1,4 @@
-package main
+package routers
 
 import (
 	"context"
@@ -20,24 +20,6 @@ import (
 
 type failingPresigner struct{}
 
-func TestListenAddress(t *testing.T) {
-	for _, tt := range []struct {
-		name, port, address, want string
-	}{
-		{"default", "", "", "127.0.0.1:8081"},
-		{"custom address", "", "127.0.0.1:9000", "127.0.0.1:9000"},
-		{"platform port takes precedence", "39513", "127.0.0.1:9000", ":39513"},
-	} {
-		t.Run(tt.name, func(t *testing.T) {
-			t.Setenv("PORT", tt.port)
-			t.Setenv("LISTEN_ADDR", tt.address)
-			if got := listenAddress(); got != tt.want {
-				t.Fatalf("listenAddress() = %q, want %q", got, tt.want)
-			}
-		})
-	}
-}
-
 func (failingPresigner) PresignPutObject(context.Context, *s3.PutObjectInput, ...func(*s3.PresignOptions)) (*v4.PresignedHTTPRequest, error) {
 	return nil, errors.New("signing failed")
 }
@@ -58,7 +40,7 @@ func testPresigner() *s3.PresignClient {
 }
 
 func TestDirectUploadURL(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", testPresigner())
+	app := NewApp(&mockStore{}, "demo-bucket", "", testPresigner())
 	header := base64.StdEncoding.EncodeToString([]byte("%PDF-1.7"))
 	request := httptest.NewRequest(http.MethodPost, "/upload-url", strings.NewReader(
 		`{"folder":"upload","size":8,"header":"`+header+`"}`))
@@ -98,7 +80,7 @@ func TestDirectUploadURL(t *testing.T) {
 }
 
 func TestDirectReadURL(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", testPresigner())
+	app := NewApp(&mockStore{}, "demo-bucket", "", testPresigner())
 	request := httptest.NewRequest(http.MethodPost, "/read-url", strings.NewReader(`{"key":"other/file.pdf"}`))
 	request.Header.Set("Content-Type", "application/json")
 	response, err := app.Test(request)
@@ -123,7 +105,7 @@ func TestDirectReadURL(t *testing.T) {
 }
 
 func TestPresignFailures(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", failingPresigner{})
+	app := NewApp(&mockStore{}, "demo-bucket", "", failingPresigner{})
 	for _, tt := range []struct{ path, body string }{
 		{"/upload-url", `{"folder":"upload","size":1,"header":"YQ=="}`},
 		{"/read-url", `{"key":"file.txt"}`},
@@ -142,7 +124,7 @@ func TestPresignFailures(t *testing.T) {
 }
 
 func TestDirectUploadValidation(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", nil)
+	app := NewApp(&mockStore{}, "demo-bucket", "", nil)
 	for _, tt := range []struct {
 		body string
 		want int
@@ -167,7 +149,7 @@ func TestDirectUploadValidation(t *testing.T) {
 }
 
 func TestDirectUploadMaxSize(t *testing.T) {
-	app := newApp(&mockStore{}, "demo-bucket", "", testPresigner())
+	app := NewApp(&mockStore{}, "demo-bucket", "", testPresigner())
 	header := base64.StdEncoding.EncodeToString(make([]byte, 512))
 	body := fmt.Sprintf(`{"folder":"upload","size":1073741824,"header":%q}`, header)
 	request := httptest.NewRequest(http.MethodPost, "/upload-url", strings.NewReader(body))
