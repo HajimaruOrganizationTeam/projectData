@@ -32,7 +32,7 @@
 <body>
   <main>
     <h1>Upload &amp; preview</h1>
-    <p>Upload a file to Cloudflare R2, then preview it here. Files are limited to 10 MiB.</p>
+    <p>Upload a file to Cloudflare R2, then preview it here. Files are limited to 1 GiB.</p>
     <section class="card">
       <form id="upload-form">
         <label for="file">Choose a file</label>
@@ -62,6 +62,7 @@
     </section>
   </main>
   <script src="config.js"></script>
+  <script src="r2.js"></script>
   <script>
     const apiBase = new URL(window.API_BASE_URL);
     const form = document.querySelector('#upload-form');
@@ -185,12 +186,7 @@
       status.className = '';
       status.textContent = 'Downloading from Cloudflare R2…';
       try {
-        const response = await fetch(new URL('/download', apiBase), {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ key }),
-        });
-        if (!response.ok) throw new Error(`Download failed (HTTP ${response.status}).`);
+        const response = await fetchStoredObject(key);
         const url = URL.createObjectURL(await response.blob());
         const link = document.createElement('a');
         link.href = url;
@@ -212,9 +208,9 @@
       event.preventDefault();
       const file = input.files[0];
       if (!file) return;
-      if (file.size === 0 || file.size > 10 * 1024 * 1024) {
+      if (file.size === 0 || file.size > 1024 * 1024 * 1024) {
         status.className = 'error';
-        status.textContent = 'Choose a non-empty file no larger than 10 MiB.';
+        status.textContent = 'Choose a non-empty file no larger than 1 GiB.';
         return;
       }
 
@@ -234,15 +230,22 @@
       previewUrl = undefined;
 
       try {
-        const data = new FormData();
-        data.append('file', file);
-        data.append('folder', folder);
-        const response = await fetch(new URL('/upload', apiBase), { method: 'POST', body: data });
+        const header = new Uint8Array(await file.slice(0, 512).arrayBuffer());
+        const response = await fetch(new URL('/upload-url', apiBase), {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ folder, size: file.size, header: btoa(String.fromCharCode(...header)) }),
+        });
         const uploaded = await response.json();
-        if (!response.ok) throw new Error(uploaded.error || 'Upload failed.');
+        if (!response.ok) throw new Error(uploaded.error || 'Could not prepare upload.');
+        const upload = await fetch(uploaded.uploadUrl, {
+          method: 'PUT',
+          headers: { 'Content-Type': uploaded.contentType },
+          body: file,
+        });
+        if (!upload.ok) throw new Error(`Upload failed (HTTP ${upload.status}).`);
 
         document.querySelector('#filename').textContent = file.name;
-        const downloadUrl = new URL(uploaded.downloadUrl, apiBase);
         uploadedFile = { key: uploaded.key, name: file.name };
         result.hidden = false;
         status.textContent = 'Uploaded to Cloudflare R2.';
@@ -259,8 +262,7 @@
         }
 
         status.textContent = 'Uploaded. Loading preview from R2…';
-        const stored = await fetch(downloadUrl);
-        if (!stored.ok) throw new Error('The upload succeeded, but the preview could not be loaded.');
+        const stored = await fetchStoredObject(uploaded.key);
         const blob = new Blob([await stored.blob()], { type });
         if (type === 'text/plain') {
           const pre = document.createElement('pre');
