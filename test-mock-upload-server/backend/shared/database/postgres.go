@@ -46,6 +46,8 @@ func (p Pinger) Ping(ctx context.Context) error {
 
 func Ping(ctx context.Context, db *sql.DB) error {
 	var result int
+	ctx, cancel := context.WithTimeout(ctx, 8*time.Second)
+	defer cancel()
 	if err := db.QueryRowContext(ctx, "SELECT 1").Scan(&result); err != nil {
 		return fmt.Errorf("postgres ping: %w", err)
 	}
