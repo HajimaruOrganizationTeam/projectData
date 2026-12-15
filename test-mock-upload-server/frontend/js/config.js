@@ -1,1 +1,1 @@
-window.API_BASE_URL = 'https://final-project-backend-ro-le.vercel.app';
+window.API_BASE_URL = "https://project-data-backend.vercel.app";
