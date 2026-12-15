@@ -1,4 +1,4 @@
-package main
+package handlers
 
 import (
 	"crypto/rand"
@@ -12,22 +12,31 @@ import (
 	"strings"
 	"time"
 
+	"example.com/r2-upload-backend/apps/repositories"
+
 	"github.com/aws/aws-sdk-go-v2/aws"
 	"github.com/aws/aws-sdk-go-v2/service/s3"
 	"github.com/aws/smithy-go"
 	"github.com/gofiber/fiber/v2"
 )
 
+const MaxUploadSize = 1024 * 1024 * 1024
+const MaxProxyUploadSize = 10 * 1024 * 1024
+
 var uploadIDPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
-type fileHandlers struct {
-	store      objectStore
-	presigner  objectPresigner
+type FileHandler struct {
+	store      repositories.ObjectStore
+	presigner  repositories.ObjectPresigner
 	bucket     string
 	publicBase string
 }
 
-func (h fileHandlers) uploadURL(c *fiber.Ctx) error {
+func NewFileHandler(store repositories.ObjectStore, bucket, publicBase string, presigner repositories.ObjectPresigner) FileHandler {
+	return FileHandler{store: store, bucket: bucket, publicBase: publicBase, presigner: presigner}
+}
+
+func (h FileHandler) UploadURL(c *fiber.Ctx) error {
 	var request struct {
 		Folder string `json:"folder"`
 		Size   int64  `json:"size"`
@@ -44,7 +53,7 @@ func (h fileHandlers) uploadURL(c *fiber.Ctx) error {
 	if request.Size <= 0 {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{"error": "File must not be empty"})
 	}
-	if request.Size > maxUploadSize {
+	if request.Size > MaxUploadSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{"error": "File exceeds the 1 GiB limit"})
 	}
 	header, err := base64.StdEncoding.DecodeString(request.Header)
@@ -74,7 +83,7 @@ func (h fileHandlers) uploadURL(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"uploadUrl": signed.URL, "key": key, "contentType": contentType, "downloadUrl": previewPath})
 }
 
-func (h fileHandlers) readURL(c *fiber.Ctx) error {
+func (h FileHandler) ReadURL(c *fiber.Ctx) error {
 	var request struct {
 		Key string `json:"key"`
 	}
@@ -96,9 +105,8 @@ func validFolder(folder string) bool {
 	return folder == "uploads" || folder == "upload" || folder == "test"
 }
 
-func (h fileHandlers) upload(c *fiber.Ctx) error {
+func (h FileHandler) Upload(c *fiber.Ctx) error {
 	file, err := c.FormFile("file")
-
 	if err != nil {
 		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
 			"error": "Provide a file in the multipart field 'file'",
@@ -109,14 +117,12 @@ func (h fileHandlers) upload(c *fiber.Ctx) error {
 			"error": "File must not be empty",
 		})
 	}
-	if file.Size > maxProxyUploadSize {
+	if file.Size > MaxProxyUploadSize {
 		return c.Status(fiber.StatusRequestEntityTooLarge).JSON(fiber.Map{
 			"error": "File exceeds the 10 MiB limit",
 		})
 	}
 	folder := c.FormValue("folder")
-	// log.Printf("uploaded file: %+v", file)
-	// log.Printf("folder: %s", folder)
 	if folder == "" {
 		folder = "uploads"
 	} else if folder != "upload" && folder != "test" {
@@ -170,7 +176,7 @@ func (h fileHandlers) upload(c *fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(result)
 }
 
-func (h fileHandlers) sendObject(c *fiber.Ctx, key string) error {
+func (h FileHandler) sendObject(c *fiber.Ctx, key string) error {
 	object, err := h.store.GetObject(c.UserContext(), &s3.GetObjectInput{
 		Bucket: aws.String(h.bucket),
 		Key:    aws.String(key),
@@ -193,7 +199,7 @@ func (h fileHandlers) sendObject(c *fiber.Ctx, key string) error {
 	return c.SendStream(object.Body)
 }
 
-func (h fileHandlers) preview(c *fiber.Ctx) error {
+func (h FileHandler) Preview(c *fiber.Ctx) error {
 	id := c.Params("id")
 	folder := c.Params("folder")
 	if folder == "" {
@@ -205,7 +211,7 @@ func (h fileHandlers) preview(c *fiber.Ctx) error {
 	return h.sendObject(c, folder+"/"+id)
 }
 
-func (h fileHandlers) download(c *fiber.Ctx) error {
+func (h FileHandler) Download(c *fiber.Ctx) error {
 	var request struct {
 		Key string `json:"key"`
 	}
@@ -219,7 +225,7 @@ func (h fileHandlers) download(c *fiber.Ctx) error {
 	return h.sendObject(c, request.Key)
 }
 
-func (h fileHandlers) previewObject(c *fiber.Ctx) error {
+func (h FileHandler) PreviewObject(c *fiber.Ctx) error {
 	var request struct {
 		Key string `json:"key"`
 	}
@@ -229,7 +235,7 @@ func (h fileHandlers) previewObject(c *fiber.Ctx) error {
 	return h.sendObject(c, request.Key)
 }
 
-func (h fileHandlers) listObjects(c *fiber.Ctx) error {
+func (h FileHandler) ListObjects(c *fiber.Ctx) error {
 	input := &s3.ListObjectsV2Input{
 		Bucket:    aws.String(h.bucket),
 		Prefix:    aws.String(c.Query("prefix")),
@@ -252,18 +258,18 @@ func (h fileHandlers) listObjects(c *fiber.Ctx) error {
 	for _, folder := range output.CommonPrefixes {
 		folders = append(folders, aws.ToString(folder.Prefix))
 	}
-	files := make([]string, 0, len(output.Contents))
+	fileKeys := make([]string, 0, len(output.Contents))
 	for _, file := range output.Contents {
-		files = append(files, aws.ToString(file.Key))
+		fileKeys = append(fileKeys, aws.ToString(file.Key))
 	}
 	return c.JSON(fiber.Map{
 		"folders":           folders,
-		"files":             files,
+		"files":             fileKeys,
 		"continuationToken": aws.ToString(output.NextContinuationToken),
 	})
 }
 
-func (h fileHandlers) deleteObject(c *fiber.Ctx) error {
+func (h FileHandler) DeleteObject(c *fiber.Ctx) error {
 	var request struct {
 		Key string `json:"key"`
 	}
