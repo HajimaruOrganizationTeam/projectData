@@ -7,6 +7,12 @@ description: Project context, proposed MVP1 scope, design artifacts, and open de
 
 Use this document when discussing or designing the RO-LE project. Update it when new project information or decisions are provided. Treat it as a planning handoff, not proof that the application has been implemented. Distinguish confirmed requests and proposed features from examples, mockups, and decisions that still need validation.
 
+## Communication and deliverable language
+
+- Chat with the user in English only.
+- Generate documents, page content, or other deliverables in Thai only when the user explicitly requests Thai; this does not change the English-only conversation rule.
+- Always ask the user for any data or information that is unknown, missing, ambiguous, or required to continue. Do not guess or invent project details.
+
 ## Repository context
 
 - Backend: [final-project-backend-ro-le](../final-project-backend-ro-le/), with its own [skill.md](../final-project-backend-ro-le/skill.md).
@@ -81,6 +87,21 @@ The user confirmed the following feature scope. Detailed acceptance criteria and
 
 - The user specified web-based login with username, email, and password, plus Google login using JWT.
 - Confirm whether users sign in with a username, email, or either; define Google account linking and the JWT issuance, storage, and expiration approach before implementation.
+
+### Sprint 1 acceptance criteria confirmed in Confluence
+
+The following requirements are the current acceptance-criteria baseline for Sprint 1. Treat them as confirmed requirements when assisting with implementation, testing, or review. The Confluence pages remain the source of truth if a later revision conflicts with this summary.
+
+- For the complete page-by-page acceptance criteria, read [Sprint 1 Acceptance Criteria](sprint1-acceptance-criteria.md). Read the relevant page section before implementing or reviewing Landing, Login, Register, Forgot Password, or Create New Password.
+
+- **Landing:** `/landing` displays the two entry paths, “Find a job” and “Hiring Talent”. They navigate to `/login` with the initial role `Job Seeker` or `Employer`, respectively. Landing does not read or write user data in the database. Future Landing APIs must use `/api/v1.0/`.
+- **Login:** `/login` supports username/email plus password login and Google login. The user selects exactly one role: `Job Seeker` or `Employer`. The selected role must match the account role. Required-field validation, password show/hide, loading state, duplicate-submit prevention, forgot-password navigation to `/forgotPassword`, and register navigation to `/register` are required. Successful login creates a session/token and updates `use_status` to `1`; failed login must not create a session or update `use_status`.
+- **Register:** `/register` supports selecting one role, username, email, password, confirm password, and Google signup. Username and email must be unique, passwords must match, and successful registration uses `POST /api/v1.0/register`. The current post-registration redirect is `/login`. A future Profile Creation page will replace this redirect. On successful registration, the database values that must be set are `userid`, `username`, `password`, `use_status`, `is_register_with_google`, `th_name`, `th_lastname`, `en_name`, and `en_lastname`. The name fields will be added to the UI later and are not mandatory in the current UI acceptance criteria.
+- **Forgot Password:** `/forgotPassword` accepts a registered email and uses `POST /api/v1.0/forgot-password`. The system sends a password-reset link by email. The link must contain a secure, expiring, single-use token. Responses must not reveal whether an email exists in the system.
+- **Create New Password:** The reset link opens the Create New Password page. The page accepts a new password and confirmation, supports show/hide controls, validates that the values match, and uses `POST /api/v1.0/reset-password`. A valid reset changes the password to a hash, invalidates the token, and redirects to `/login`. Invalid, expired, or reused tokens must not change the password.
+- **Automation:** Every interactive or test-relevant UI element on these pages must have a unique, stable, descriptive `data-testid`.
+- **API convention:** Feature APIs use the common base path `/api/v1.0/`, appropriate HTTP status codes, and consistent JSON success/error responses. Passwords, reset tokens, Google tokens, and other secrets must not be logged or returned to the UI.
+- **Device scope:** Sprint 1 UI acceptance criteria target Desktop. Mobile and Tablet are outside the current Sprint 1 scope.
 
 ### Application workflow
 
@@ -278,6 +299,19 @@ The added screens were imported as editable SVG/vector and text layers in Figma.
 - **Employer portal:** Orange/white; vertically listed open jobs belonging to the employer's company; navbar with app logo, logged-in user, **Talent attended**, and **Create new job**.
 - The user wants polished full-size UI suitable for pitching, not merely a repeated compact wireframe overview.
 - Google sign-in and username/email/password authentication were subsequently requested for MVP1; the detailed authentication model remains to be defined.
+
+### Sprint 1 Confluence acceptance-criteria pages
+
+The Sprint 1 acceptance criteria are documented in Confluence under the **Sprint 1** folder in the Software Development space. The criteria are intentionally split by web page rather than describing detailed visual UI:
+
+- [Sprint 1 folder](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/folder/2129952)
+- [Landing](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2129955/Sprint+1+-+Landing)
+- [Login](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2162693/Sprint+1+-+Login)
+- [Register](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2129975/Sprint+1+-+Register)
+- [Forgot Password](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2064403/Sprint+1+-+Forgot+Password)
+- [Create New Password](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2064423/Sprint+1+-+Create+New+Password)
+
+All five pages reference the approved [MVP1 UI Design Figma file](https://www.figma.com/design/3S0Es1W5bACmqbZnx5CnsE/JobFinderProject?node-id=14-927&p=f&t=X7US06QKkxu7Ovkq-0). The original combined [Sprint 1 Acceptance Criteria page](https://silpakorn-team-t5mya1gy.atlassian.net/wiki/spaces/SD/pages/2129921/Sprint+1+Acceptance+Criteria) remains as a summary; the split pages are the page-level source for Sprint 1 acceptance review.
 
 ## Open decisions and next steps
 
